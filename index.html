@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>自動車会社経営ゲーム</title>
+<style>
+  /* 共通スタイル */
+  body {
+    font-family: "Yu Gothic", sans-serif;
+    margin: 0;
+    background: #e8e8e8;
+    transition: background 0.5s;
+  }
+
+  .screen { display: none; padding: 40px; text-align: center; }
+  .active { display: block; }
+
+  h1,h2,h3 { margin-bottom: 20px; }
+
+  button {
+    padding: 12px 25px;
+    margin: 10px;
+    font-size: 18px;
+    cursor: pointer;
+    border: none;
+    border-radius: 8px;
+    transition: 0.2s;
+    font-weight: bold;
+  }
+  button:hover { transform: scale(1.05); opacity: 0.9; }
+
+  .box {
+    background: white;
+    width: 70%;
+    margin: 20px auto;
+    padding: 25px;
+    border-radius: 10px;
+    box-shadow: 0px 3px 10px rgba(0,0,0,0.15);
+    transition: all 0.3s;
+  }
+
+  input[type="text"] {
+    width: 60%;
+    padding: 12px;
+    font-size: 18px;
+    border-radius: 6px;
+    border: 1px solid #aaa;
+  }
+
+  /* --- テーマカラー・質感 --- */
+  body.theme-1930 { background: #fff8d6; color: #5a3e1b; font-family: "Georgia, serif"; }
+  body.theme-1930 .box { background: rgba(255,245,230,0.9); border: 2px solid #a67c52; box-shadow: 5px5px20px rgba(0,0,0,0.3); }
+
+  body.theme-1960 { background: #e0f0ff; color: #003366; font-family: "Courier New, monospace"; }
+  body.theme-1960 .box { background: rgba(255,255,255,0.9); border: 2px dashed #003366; box-shadow: 0 0 10px rgba(0,0,0,0.2); }
+
+  body.theme-2010 { background: linear-gradient(135deg,#d0e7ff,#ffffff); color: #003366; font-family: "Helvetica, Arial, sans-serif"; }
+  body.theme-2010 .box { background: rgba(255,255,255,0.95); border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
+  body.theme-2010 button { background: linear-gradient(135deg,#0099ff,#66ccff); color:white; border-radius:12px; }
+
+  /* タイトル用ボタン共通 */
+  .theme-button { background: #444; color: white; }
+</style>
+</head>
+<body class="theme-screen">
+
+<!-- タイトル画面 -->
+<div id="title" class="screen active">
+  <div class="box">
+    <h1>自動車会社経営ゲーム</h1>
+    <p>制作：現実逃避GAMES</p>
+    <button class="theme-button" onclick="go('title2')">はじめる</button>
+  </div>
+</div>
+
+<!-- タイトル画面2 -->
+<div id="title2" class="screen">
+  <div class="box">
+    <h1>自動車会社経営ゲーム</h1>
+    <button class="theme-button" onclick="go('scenario')">はじめから</button>
+    <button class="theme-button" onclick="continueGame()">続きから</button>
+  </div>
+</div>
+
+<!-- シナリオ選択画面 -->
+<div id="scenario" class="screen">
+  <h2>シナリオ選択</h2>
+
+  <div class="box">
+    <h3>1930年スタート</h3>
+    <p>「揺れる世界で、車づくりを始めよ。」</p>
+    <button class="theme-button" onclick="selectScenario('1930')">選択</button>
+  </div>
+
+  <div class="box">
+    <h3>1960年スタート</h3>
+    <p>「世界は車を求めている。」</p>
+    <button class="theme-button" onclick="selectScenario('1960')">選択</button>
+  </div>
+
+  <div class="box">
+    <h3>2010年スタート</h3>
+    <p>「EVと自動運転の時代へ。」</p>
+    <button class="theme-button" onclick="selectScenario('2010')">選択</button>
+  </div>
+</div>
+
+<!-- 会社名設定画面 -->
+<div id="company" class="screen">
+  <div class="box">
+    <h2>会社名を入力してください</h2>
+    <input type="text" id="companyName" placeholder="例：〇〇自動車" />
+    <br><br>
+    <button class="theme-button" onclick="startGame()">決定</button>
+  </div>
+</div>
+
+<!-- ホーム画面 -->
+<div id="home" class="screen">
+  <div class="box">
+    <h2 id="homeTitle"></h2>
+    <p><b>資産：</b> <span id="money">1000</span></p>
+    <p><b>技術力：</b> <span id="tech">5</span></p>
+    <p><b>士気：</b> <span id="morale">5</span></p>
+    <p><b>ブランド力：</b> <span id="brand">5</span></p>
+    <br>
+    <button class="theme-button" onclick="saveGame()">セーブ</button>
+  </div>
+</div>
+
+<script>
+  // 画面切り替え
+  function go(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  let selectedScenario = null;
+
+  // シナリオ選択
+  function selectScenario(s) {
+    selectedScenario = s;
+    document.body.classList.remove("theme-1930","theme-1960","theme-2010");
+    document.body.classList.add("theme-" + s);
+    go('company');
+  }
+
+  // ゲーム開始
+  function startGame() {
+    const name = document.getElementById("companyName").value || "名無し自動車";
+    document.getElementById("homeTitle").innerText = name + "（" + selectedScenario + "年スタート）";
+    localStorage.setItem("auto_company_name", name);
+    localStorage.setItem("auto_scenario", selectedScenario);
+    go('home');
+  }
+
+  // セーブ
+  function saveGame() {
+    alert("ゲームデータをセーブしました。（localStorage）");
+  }
+
+  // 続きから
+  function continueGame() {
+    const name = localStorage.getItem("auto_company_name");
+    const sc = localStorage.getItem("auto_scenario");
+    if (!name || !sc) { alert("セーブデータがありません"); return; }
+    document.body.classList.remove("theme-1930","theme-1960","theme-2010");
+    document.body.classList.add("theme-" + sc);
+    document.getElementById("homeTitle").innerText = name + "（" + sc + "年スタート）";
+    go('home');
+  }
+</script>
+
+</body>
+</html>
